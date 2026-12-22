@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>နေ့စဉ်ထွက်ခဲ့ပြီးသောစာရင်း</title>
+  <style>
+    :root {
+      --bg: #e2e8f0;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --grid: #1e293b;
+      --focus: #dcfce7;
+      --danger-bg: #fef2f2;
+      --danger-ink: #b91c1c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Padauk', 'Pyidaungsu', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: 32px;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: linear-gradient(135deg, #0f766e, #115e59);
+      color: #fff;
+      padding: 12px 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.16);
+    }
+
+    .app-header h1 { font-size: 1.15rem; line-height: 1.3; }
+    .app-header p { font-size: 0.78rem; opacity: 0.9; margin-top: 2px; }
+
+    .container { max-width: 1140px; margin: 12px auto 0; padding: 0 10px; }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 4px 16px rgba(15,23,42,0.08);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .toolbar-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    input[type="date"], button {
+      font-family: inherit;
+      font-size: 0.86rem;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    button { cursor: pointer; font-weight: 700; }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.primary:active { background: var(--primary-dark); }
+    button.danger { background: var(--danger-bg); border-color: #fecaca; color: var(--danger-ink); }
+
+    .viewer-only .admin-only { display: none !important; }
+
+    .sheet-wrap { overflow-x: auto; border: 1.5px solid var(--grid); background: #fff; border-radius: 4px; }
+
+    table.results-table { width: 100%; border-collapse: collapse; min-width: 820px; table-layout: fixed; }
+
+    .title-row th {
+      font-size: 1.25rem; font-weight: 700; padding: 10px 8px;
+      border: 1.5px solid var(--grid); background: #fff; text-align: center;
+    }
+
+    .day-headers th {
+      font-size: 1rem; font-weight: 700; padding: 8px 4px;
+      border: 1.5px solid var(--grid); background: #f8fafc; text-align: center;
+    }
+
+    .date-col-head { width: 150px; }
+    .del-col-head { width: 46px; }
+
+    td.date-cell { border: 1.5px solid var(--grid); padding: 0; background: #fff; }
+    td.date-cell input {
+      width: 100%; height: 48px; border: none; background: transparent;
+      text-align: center; font-size: 0.94rem; font-weight: 700; outline: none;
+    }
+
+    td.session-pair { border: 1.5px solid var(--grid); padding: 0; height: 48px; }
+    .pair-grid { display: grid; grid-template-columns: 1fr 1fr; height: 100%; }
+    .slot { position: relative; height: 100%; }
+    .slot:first-child { border-right: 1px solid var(--grid); }
+    .slot input {
+      width: 100%; height: 100%; border: none; background: transparent;
+      text-align: center; font-size: 0.95rem; font-weight: 600;
+      padding: 4px 20px 4px 4px; outline: none;
+    }
+    .slot input:focus, td.date-cell input:focus { background: var(--focus); }
+    .slot input[readonly], td.date-cell input[readonly] { cursor: default; }
+
+    .slot-tag {
+      position: absolute; right: 3px; bottom: 2px;
+      font-size: 0.64rem; color: var(--muted); pointer-events: none;
+    }
+
+    td.del-cell { border: 1.5px solid var(--grid); text-align: center; background: #fff; }
+    .btn-row-del { border: none; background: transparent; color: var(--danger-ink); font-size: 0.95rem; padding: 4px 6px; }
+
+    .footer-bar {
+      margin-top: 10px; display: flex; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px; font-size: 0.82rem; color: var(--muted);
+    }
+
+    .modal {
+      display: none; position: fixed; inset: 0; z-index: 100;
+      background: rgba(15,23,42,0.6); align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      background: #fff; width: 100%; max-width: 520px;
+      border-radius: 12px; padding: 16px; max-height: 88vh; overflow-y: auto;
+    }
+    .modal-box img { width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; margin: 10px 0; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <h1>နေ့စဉ်ထွက်ခဲ့ပြီးသောစာရင်း</h1>
+    <p id="modeSubtitle">တနင်္လာ–သောကြာ မနက်/ညနေ မှတ်တမ်း App (Offline + Online Sync)</p>
+  </header>
+
+  <main class="container" id="appRoot">
+    <section class="card">
+      <div class="toolbar">
+        <div class="toolbar-group admin-only">
+          <label for="startDateInput"><strong>စတင်ရက်:</strong></label>
+          <input type="date" id="startDateInput" value="2026-12-22" />
+          <button type="button" class="primary" id="addWeekBtn">+ ၇ ရက်ထည့်</button>
+          <button type="button" id="addRowBtn">+ ၁ ရက်ထည့်</button>
+        </div>
+
+        <div class="toolbar-group">
+          <button type="button" class="primary" id="syncBtn">🔄 Sync</button>
+          <button type="button" class="primary" id="exportPngBtn">🖼️ ပုံသိမ်း</button>
+          <button type="button" class="admin-only" id="exportJsonBtn">💾 Backup</button>
+          <button type="button" class="admin-only" id="importJsonBtn">📂 Restore</button>
+          <input type="file" id="importFile" accept="application/json" hidden />
+          <button type="button" class="danger admin-only" id="clearAllBtn">ရှင်း</button>
+        </div>
+      </div>
+
+      <div class="sheet-wrap">
+        <table class="results-table" id="resultsTable">
+          <thead>
+            <tr class="title-row">
+              <th colspan="7" id="tableTitleColspan">နေ့စဉ်ထွက်ခဲ့ပြီးသောစာရင်း</th>
+            </tr>
+            <tr class="day-headers">
+              <th class="date-col-head">နေ့အစဉ်</th>
+              <th>တနင်္လာ</th>
+              <th>အင်္ဂါ</th>
+              <th>ဗုဒ္ဓဟူး</th>
+              <th>ကြာသာတေး</th>
+              <th>သောကြာ</th>
+              <th class="del-col-head admin-only">ဖျက်</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="footer-bar">
+        <span id="saveStatus">အသင့်ဖြစ်ပါပြီ</span>
+        <span>မ = မနက် • ည = ညနေ</span>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="previewModal">
+    <div class="modal-box">
+      <h3>🖼️ ပုံ Preview</h3>
+      <img id="previewImg" alt="Preview" />
+      <div class="modal-actions">
+        <a id="downloadBtn" class="primary" download="daily-results.png" style="text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:700;">⬇ Download</a>
+        <button type="button" id="closeModalBtn">ပိတ်မည်</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // သူများတွေကို ပေးသုံးမယ့် App မှာ true ထားပါ (ကြည့်ရုံသက်သက်)
+    const VIEWER_ONLY = false;
+
+    // ကိုယ့် GitHub Repo ထဲက JSON ဖိုင်ရဲ့ Raw URL ကို ထည့်ပါ
+    const PUBLIC_FEED_URL = 'https://raw.githubusercontent.com/YOUR_USER/YOUR_REPO/main/daily-results-data.json';
+
+    const STORAGE_KEY = 'daily_results_app_v1';
+    const DAYS = [
+      { key: 'mon', label: 'တနင်္လာ' },
+      { key: 'tue', label: 'အင်္ဂါ' },
+      { key: 'wed', label: 'ဗုဒ္ဓဟူး' },
+      { key: 'thu', label: 'ကြာသာတေး' },
+      { key: 'fri', label: 'သောကြာ' }
+    ];
+
+    const appRoot = document.getElementById('appRoot');
+    const modeSubtitle = document.getElementById('modeSubtitle');
+    const tableTitleColspan = document.getElementById('tableTitleColspan');
+    const tableBody = document.getElementById('tableBody');
+    const startDateInput = document.getElementById('startDateInput');
+    const saveStatus = document.getElementById('saveStatus');
+    const importFile = document.getElementById('importFile');
+    const previewModal = document.getElementById('previewModal');
+    const previewImg = document.getElementById('previewImg');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    if (VIEWER_ONLY) {
+      appRoot.classList.add('viewer-only');
+      tableTitleColspan.setAttribute('colspan', '6');
+      modeSubtitle.textContent = 'ကြည့်ရုံသက်သက် (Read-Only) • Online မှ နောက်ဆုံးစာရင်း ပြသသည်';
+    }
+
+    function formatDMY(d) {
+      return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+    }
+
+    function parseDMY(str) {
+      const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((str || '').trim());
+      if (!m) return null;
+      return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    }
+
+    function emptySlots() {
+      const obj = {};
+      DAYS.forEach(d => { obj[d.key] = { am: '', pm: '' }; });
+      return obj;
+    }
+
+    function defaultRows() {
+      const start = new Date(2026, 11, 22);
+      return Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        const slots = emptySlots();
+        if (i === 0) slots.mon = { am: '09', pm: '56' };
+        return { date: formatDMY(d), slots };
+      });
+    }
+
+    let rows = (() => {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        return Array.isArray(raw) && raw.length ? raw : defaultRows();
+      } catch {
+        return defaultRows();
+      }
+    })();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+      saveStatus.textContent = `သိမ်းပြီး (${new Date().toLocaleTimeString('en-GB')})`;
+    }
+
+    function render() {
+      tableBody.innerHTML = '';
+      rows.forEach((row, rIdx) => {
+        const tr = document.createElement('tr');
+
+        const dateTd = document.createElement('td');
+        dateTd.className = 'date-cell';
+        const dateInp = document.createElement('input');
+        dateInp.type = 'text';
+        dateInp.value = row.date || '';
+        dateInp.placeholder = 'DD/MM/YYYY';
+        dateInp.readOnly = VIEWER_ONLY;
+        dateInp.addEventListener('input', e => {
+          if (VIEWER_ONLY) return;
+          rows[rIdx].date = e.target.value;
+          saveState();
+        });
+        dateTd.appendChild(dateInp);
+        tr.appendChild(dateTd);
+
+        DAYS.forEach(day => {
+          const td = document.createElement('td');
+          td.className = 'session-pair';
+          const pair = document.createElement('div');
+          pair.className = 'pair-grid';
+
+          ['am', 'pm'].forEach(period => {
+            const slot = document.createElement('div');
+            slot.className = 'slot';
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.inputMode = 'numeric';
+            inp.maxLength = 3;
+            inp.readOnly = VIEWER_ONLY;
+            inp.value = row.slots?.[day.key]?.[period] || '';
+            inp.addEventListener('input', e => {
+              if (VIEWER_ONLY) return;
+              if (!rows[rIdx].slots) rows[rIdx].slots = emptySlots();
+              if (!rows[rIdx].slots[day.key]) rows[rIdx].slots[day.key] = { am: '', pm: '' };
+              rows[rIdx].slots[day.key][period] = e.target.value;
+              saveState();
+            });
+
+            const tag = document.createElement('span');
+            tag.className = 'slot-tag';
+            tag.textContent = period === 'am' ? 'မ' : 'ည';
+
+            slot.appendChild(inp);
+            slot.appendChild(tag);
+            pair.appendChild(slot);
+          });
+
+          td.appendChild(pair);
+          tr.appendChild(td);
+        });
+
+        if (!VIEWER_ONLY) {
+          const delTd = document.createElement('td');
+          delTd.className = 'del-cell';
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn-row-del';
+          delBtn.textContent = '✕';
+          delBtn.addEventListener('click', () => {
+            rows.splice(rIdx, 1);
+            if (!rows.length) rows.push({ date: '22/12/2026', slots: emptySlots() });
+            saveState();
+            render();
+          });
+          delTd.appendChild(delBtn);
+          tr.appendChild(delTd);
+        }
+
+        tableBody.appendChild(tr);
+      });
+    }
+
+    function addRow(dateStr = '') {
+      if (VIEWER_ONLY) return;
+      let nextDate = dateStr;
+      if (!nextDate && rows.length) {
+        const last = parseDMY(rows[rows.length - 1].date);
+        if (last) {
+          last.setDate(last.getDate() + 1);
+          nextDate = formatDMY(last);
+        }
+      }
+      rows.push({ date: nextDate, slots: emptySlots() });
+      saveState();
+      render();
+    }
+
+    async function syncFromPublicFeed(showAlertOnFail = false) {
+      if (!PUBLIC_FEED_URL || PUBLIC_FEED_URL.includes('YOUR_USER')) {
+        saveStatus.textContent = 'PUBLIC_FEED_URL မထည့်ရသေးပါ (Local စာရင်းပြနေသည်)';
+        if (showAlertOnFail) alert('PUBLIC_FEED_URL ကို ကိုယ့် GitHub Raw JSON URL နဲ့ အစားထိုးပါ။');
+        return;
+      }
+      saveStatus.textContent = 'Sync လုပ်နေသည်...';
+      try {
+        const res = await fetch(`${PUBLIC_FEED_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!Array.isArray(data)) throw new Error('Invalid JSON array');
+        rows = data;
+        saveState();
+        render();
+        saveStatus.textContent = `Online Sync ပြီး (${new Date().toLocaleTimeString('en-GB')})`;
+      } catch (err) {
+        saveStatus.textContent = 'Offline / Sync မရသေးပါ (Local စာရင်းပြနေသည်)';
+        if (showAlertOnFail) alert('Online စာရင်း ဆွဲချမရပါ။ အင်တာနက် သို့မဟုတ် URL စစ်ဆေးပါ။');
+      }
+    }
+
+    function exportCanvasPng() {
+      const colWidths = [165, 150, 150, 150, 150, 150];
+      const totalW = colWidths.reduce((a, b) => a + b, 0);
+      const titleH = 54, headH = 44, rowH = 46, pad = 16;
+      const canvas = document.createElement('canvas');
+      canvas.width = totalW + pad * 2;
+      canvas.height = pad * 2 + titleH + headH + rows.length * rowH;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const x0 = pad, y0 = pad;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.5;
+
+      ctx.strokeRect(x0, y0, totalW, titleH);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 24px Padauk, Pyidaungsu, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('နေ့စဉ်ထွက်ခဲ့ပြီးသောစာရင်း', x0 + totalW / 2, y0 + titleH / 2);
+
+      let cx = x0;
+      const hy = y0 + titleH;
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(x0, hy, totalW, headH);
+      ctx.strokeRect(x0, hy, totalW, headH);
+
+      const headers = ['နေ့အစဉ်', ...DAYS.map(d => d.label)];
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 18px Padauk, Pyidaungsu, sans-serif';
+      headers.forEach((h, i) => {
+        const w = colWidths[i];
+        ctx.strokeRect(cx, hy, w, headH);
+        ctx.fillText(h, cx + w / 2, hy + headH / 2);
+        cx += w;
+      });
+
+      rows.forEach((row, rIdx) => {
+        const ry = hy + headH + rIdx * rowH;
+        let x = x0;
+        ctx.strokeRect(x, ry, colWidths[0], rowH);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 17px Padauk, Pyidaungsu, sans-serif';
+        ctx.fillText(row.date || '', x + colWidths[0] / 2, ry + rowH / 2);
+        x += colWidths[0];
+
+        DAYS.forEach((day, dIdx) => {
+          const w = colWidths[dIdx + 1], half = w / 2;
+          ctx.strokeRect(x, ry, w, rowH);
+          ctx.beginPath(); ctx.moveTo(x + half, ry); ctx.lineTo(x + half, ry + rowH);
+          ctx.lineWidth = 1; ctx.stroke(); ctx.lineWidth = 1.5;
+
+          const am = row.slots?.[day.key]?.am || '';
+          const pm = row.slots?.[day.key]?.pm || '';
+          ctx.font = '17px Padauk, Pyidaungsu, sans-serif';
+          ctx.fillText(am, x + half / 2, ry + rowH / 2);
+          ctx.fillText(pm, x + half + half / 2, ry + rowH / 2);
+          x += w;
+        });
+      });
+
+      const url = canvas.toDataURL('image/png');
+      previewImg.src = url;
+      downloadBtn.href = url;
+      downloadBtn.download = `daily-results-${Date.now()}.png`;
+      previewModal.classList.add('open');
+    }
+
+    document.getElementById('syncBtn').addEventListener('click', () => syncFromPublicFeed(true));
+    document.getElementById('addRowBtn').addEventListener('click', () => addRow());
+    document.getElementById('addWeekBtn').addEventListener('click', () => {
+      if (VIEWER_ONLY) return;
+      const base = startDateInput.value ? new Date(startDateInput.value + 'T00:00:00') : new Date(2026, 11, 22);
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(base);
+        d.setDate(base.getDate() + i);
+        addRow(formatDMY(d));
+      }
+    });
+
+    document.getElementById('exportPngBtn').addEventListener('click', exportCanvasPng);
+    document.getElementById('closeModalBtn').addEventListener('click', () => previewModal.classList.remove('open'));
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'daily-results-data.json';
+      a.click();
+    });
+
+    document.getElementById('importJsonBtn').addEventListener('click', () => importFile.click());
+    importFile.addEventListener('change', e => {
+      if (VIEWER_ONLY) return;
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed)) { rows = parsed; saveState(); render(); }
+        } catch { alert('JSON ဖိုင် ဖတ်မရပါ'); }
+      };
+      reader.readAsText(f);
+    });
+
+    document.getElementById('clearAllBtn').addEventListener('click', () => {
+      if (VIEWER_ONLY || !confirm('စာရင်းအားလုံး ရှင်းမှာ သေချာလား?')) return;
+      rows = [{ date: '22/12/2026', slots: emptySlots() }];
+      saveState();
+      render();
+    });
+
+    render();
+    syncFromPublicFeed(false);
+  </script>
+</body>
+</html>
